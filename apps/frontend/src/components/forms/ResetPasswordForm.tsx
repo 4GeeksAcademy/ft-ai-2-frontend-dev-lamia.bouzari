@@ -18,7 +18,7 @@ export function ResetPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const invalidTokenMessage =
-    "This password reset link is missing, invalid, or has expired. Request a new reset link to continue.";
+    "This password reset link is invalid or has expired.";
 
   async function handleResetPassword(formData: FormData) {
     if (loading) {
@@ -51,7 +51,13 @@ export function ResetPasswordForm() {
       router.replace("/login?reset=success");
     } catch (err: unknown) {
       const apiErr = err as ApiError;
-      setError(apiErr.detail ?? invalidTokenMessage);
+      setError(
+        apiErr.error_code === "TOKEN_INVALID" || apiErr.status === 400
+          ? invalidTokenMessage
+          : apiErr.status === 422
+            ? "Please check your new password and try again."
+            : "Password reset failed. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
