@@ -7,8 +7,13 @@ All error responses follow a consistent envelope:
 
 from __future__ import annotations
 
-from fastapi import HTTPException, status
+import logging
+
+from fastapi import HTTPException, Request, status
 from fastapi.responses import JSONResponse
+
+
+logger = logging.getLogger(__name__)
 
 
 class AppException(HTTPException):
@@ -95,8 +100,14 @@ def app_exception_handler(request, exc: AppException) -> JSONResponse:
     )
 
 
-def generic_exception_handler(request, exc: Exception) -> JSONResponse:
+def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Convert any unhandled exception into a generic 500 response."""
+    logger.error(
+        "Unhandled exception during request: type=%s method=%s path=%s",
+        type(exc).__name__,
+        request.method,
+        request.url.path,
+    )
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={"detail": "Internal server error", "error_code": ERROR_CODES["INTERNAL_ERROR"]},
