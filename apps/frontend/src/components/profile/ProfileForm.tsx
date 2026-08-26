@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { apiClient, type ApiError, type ProfilePublic } from "@/lib/api";
+import { apiClient, type ProfilePublic } from "@/lib/api";
 import { Card } from "@/components/ui/Card";
 import { PageCenter } from "@/components/layout/PageCenter";
 import { Avatar } from "@/components/ui/Avatar";
@@ -18,9 +18,32 @@ export function ProfileForm() {
   const [editing, setEditing] = useState(false);
 
   const [profile, setProfile] = useState<ProfilePublic | null>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileLoadError, setProfileLoadError] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const loadProfile = useCallback(async () => {
+    if (!token) {
+      return;
+    }
+
+    setProfileLoading(true);
+    setProfileLoadError(false);
+    setError(null);
+
+    try {
+      const data = await apiClient<ProfilePublic>("/profiles/me", { token });
+      setProfile(data);
+    } catch {
+      setProfile(null);
+      setProfileLoadError(true);
+      setError("Unable to load your profile. Please try again.");
+    } finally {
+      setProfileLoading(false);
+    }
+  }, [token]);
 
   // Fetch full profile when authenticated
   useEffect(() => {
@@ -28,13 +51,20 @@ export function ProfileForm() {
       return;
     }
 
-    apiClient<ProfilePublic>("/profiles/me", { token })
-      .then(setProfile)
-      .catch((err: unknown) => {
-        const apiErr = err as ApiError;
-        setError(apiErr.detail ?? "Failed to load profile.");
-      });
-  }, [isAuthenticated, token]);
+    let cancelled = false;
+
+    void Promise.resolve().then(async () => {
+      if (cancelled) {
+        return;
+      }
+
+      await loadProfile();
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, token, loadProfile]);
 
   function startEditing() {
     setError(null);
@@ -72,8 +102,8 @@ export function ProfileForm() {
       setEditing(false);
       setSuccess("Profile updated successfully.");
     } catch (err: unknown) {
-      const apiErr = err as ApiError;
-      setError(apiErr.detail ?? "Failed to update profile.");
+      void err;
+      setError("Unable to save your profile. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -84,8 +114,39 @@ export function ProfileForm() {
     return null;
   }
 
-  if (!profile) {
-    return null;
+  if (profileLoading || (!profile && !profileLoadError)) {
+    return (
+      <PageCenter>
+        <Card className="max-w-md">
+          <h1 className="mb-6 text-2xl font-bold tracking-tight text-white">
+            {displayName}
+          </h1>
+          <Alert variant="success" ariaLive="polite">
+            Loading your profile...
+          </Alert>
+        </Card>
+      </PageCenter>
+    );
+  }
+
+  if (!profile && profileLoadError) {
+    return (
+      <PageCenter>
+        <Card className="max-w-md">
+          <h1 className="mb-6 text-2xl font-bold tracking-tight text-white">
+            {displayName}
+          </h1>
+          <Alert variant="error" id="profile-load-error">
+            Unable to load your profile. Please try again.
+          </Alert>
+          <div className="mt-4">
+            <Button onClick={() => void loadProfile()} loading={profileLoading} loadingLabel="Retrying…">
+              Retry
+            </Button>
+          </div>
+        </Card>
+      </PageCenter>
+    );
   }
 
   return (
