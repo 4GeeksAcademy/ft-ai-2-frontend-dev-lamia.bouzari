@@ -48,7 +48,13 @@ export function ChangePasswordForm() {
       setSuccess("Password changed successfully.");
     } catch (err: unknown) {
       const apiErr = err as ApiError;
-      setError(apiErr.detail ?? "Failed to change password.");
+      setError(
+        apiErr.error_code === "INVALID_CREDENTIALS" || apiErr.status === 400
+          ? "Your current password is incorrect."
+          : apiErr.status === 422
+            ? "Please check your new password and try again."
+            : "Password change failed. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
