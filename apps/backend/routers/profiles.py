@@ -2,12 +2,12 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from tinydb import Query
 
 from database import get_db
 from dependencies import get_current_user
-from exceptions import forbidden, invalid_user_id
+from exceptions import AppException, forbidden, invalid_user_id
 from models.profile import Profile, ProfilePublic, ProfileUpdate
 from models.user import User, UserRole
 
@@ -32,9 +32,10 @@ def get_my_profile(
     profile_data = profiles.get(ProfileQuery.user_id == str(current_user.id))
 
     if not profile_data:
-        raise HTTPException(
+        raise AppException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Profile not found",
+            error_code="USER_NOT_FOUND",
         )
 
     return Profile(**profile_data)
@@ -52,9 +53,10 @@ def update_my_profile(
     profile_data = profiles.get(ProfileQuery.user_id == str(current_user.id))
 
     if not profile_data:
-        raise HTTPException(
+        raise AppException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Profile not found",
+            error_code="USER_NOT_FOUND",
         )
 
     updates = profile_update.model_dump(exclude_none=True)
@@ -101,9 +103,10 @@ def get_profile_by_user_id(
     profile_data = profiles.get(ProfileQuery.user_id == str(target_user_id))
 
     if not profile_data:
-        raise HTTPException(
+        raise AppException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Profile not found",
+            error_code="USER_NOT_FOUND",
         )
 
     return Profile(**profile_data)
@@ -128,9 +131,10 @@ def update_profile_by_user_id(
     profile_data = profiles.get(ProfileQuery.user_id == str(target_user_id))
 
     if not profile_data:
-        raise HTTPException(
+        raise AppException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Profile not found",
+            error_code="USER_NOT_FOUND",
         )
 
     updates = profile_update.model_dump(exclude_none=True)
