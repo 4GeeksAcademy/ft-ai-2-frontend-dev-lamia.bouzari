@@ -30,6 +30,7 @@ function readStoredUser(): User | null {
   try {
     return JSON.parse(raw) as User;
   } catch {
+    console.warn("Auth: failed to parse stored session user; clearing cached user.");
     localStorage.removeItem(USER_STORAGE_KEY);
     return null;
   }
@@ -133,6 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
           nextUser = await apiClient<User>(`/users/${me.id}`, { token: storedToken });
         } catch {
+          console.warn("Auth: could not refresh session user profile; using fallback user data.");
           // Fallback to cached user when `/users/:id` cannot be fetched.
         }
 
@@ -153,6 +155,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(nextUser));
         }
       } catch {
+        console.error("Auth: failed to restore persisted session; clearing session.");
         if (!cancelled) {
           clearSession();
         }
