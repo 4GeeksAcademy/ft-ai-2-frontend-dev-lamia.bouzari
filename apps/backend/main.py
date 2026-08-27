@@ -14,11 +14,17 @@ if _backend_dir not in sys.path:
     sys.path.insert(0, _backend_dir)
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
 from database import backup_db, get_db
-from exceptions import AppException, app_exception_handler, generic_exception_handler
+from exceptions import (
+    AppException,
+    app_exception_handler,
+    generic_exception_handler,
+    request_validation_exception_handler,
+)
 from routers import auth, profiles, users
 
 
@@ -45,6 +51,7 @@ app = FastAPI(
 # ---------------------------------------------------------------------------
 
 app.add_exception_handler(AppException, app_exception_handler)
+app.add_exception_handler(RequestValidationError, request_validation_exception_handler)
 app.add_exception_handler(Exception, generic_exception_handler)
 
 # ---------------------------------------------------------------------------

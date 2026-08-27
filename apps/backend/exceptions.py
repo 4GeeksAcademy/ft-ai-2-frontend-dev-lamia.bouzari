@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 
@@ -97,6 +98,25 @@ def app_exception_handler(request, exc: AppException) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.detail, "error_code": exc.error_code},
+    )
+
+
+def request_validation_exception_handler(
+    request: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
+    """Return a sanitized 422 response for request validation failures."""
+    logger.warning(
+        "Request validation failed: method=%s path=%s",
+        request.method,
+        request.url.path,
+    )
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={
+            "detail": "Invalid request data.",
+            "error_code": ERROR_CODES["VALIDATION_ERROR"],
+        },
     )
 
 
