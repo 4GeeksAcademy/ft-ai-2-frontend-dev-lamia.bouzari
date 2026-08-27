@@ -14,7 +14,11 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
     }
   }, [isLoading, isAuthenticated, router]);
 
-  if (isLoading || !isAuthenticated) {
+  if (isLoading) {
+    return <p>Checking authentication...</p>;
+  }
+
+  if (!isAuthenticated) {
     return null;
   }
 

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import resend
 from fastapi import APIRouter, Depends, status
@@ -35,6 +37,7 @@ from models.user import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+logger = logging.getLogger(__name__)
 
 
 @router.get("/me")
@@ -108,31 +111,23 @@ def _build_frontend_reset_link(token: str) -> str:
     return f"{base_url}/reset-password?token={token}"
 
 
-def _print_simulated_email(email: str, reset_link: str) -> None:
-    """Print a simulated password-reset email to the backend console."""
-    expiry = settings.jwt_reset_token_expiry_minutes
-    print()
-    print("┌─────────────────────────────────────────────┐")
-    print("│  📧 PASSWORD RESET                          │")
-    print("│                                             │")
-    print(f"│  To: {email:<39} │")
-    print("│                                             │")
-    print("│  Click the link below to reset your         │")
-    print(f"│  password (expires in {expiry} minutes):          │")
-    print("│                                             │")
-    print(f"│  {reset_link:<47} │")
-    print("│                                             │")
-    print("│  If you didn't request this, ignore this    │")
-    print("│  message.                                   │")
-    print("└─────────────────────────────────────────────┘")
-    print()
+def _simulate_reset_email_delivery(reset_link: str) -> bool:
+    """Persist a local simulated reset link without printing sensitive values."""
+    try:
+        outbox_path = Path("/tmp/password_reset_simulation.txt")
+        outbox_path.write_text(f"{reset_link}\n", encoding="utf-8")
+        return True
+    except OSError:
+        logger.warning("Password reset email simulation failed")
+        return False
 
 
 def _send_reset_email(email: str, token: str) -> None:
     reset_link = _build_frontend_reset_link(token)
     api_key = settings.resend_api_key
     if not api_key:
-        _print_simulated_email(email, reset_link)
+        if _simulate_reset_email_delivery(reset_link):
+            logger.info("Password reset email simulation triggered")
         return
 
     resend.api_key = api_key
@@ -151,7 +146,9 @@ def _send_reset_email(email: str, token: str) -> None:
         )
     except (resend.exceptions.ResendError, RequestException):
         # Keep endpoint behavior non-enumerable and resilient in local/dev setups.
-        _print_simulated_email(email, reset_link)
+        logger.warning("Password reset email delivery failed")
+        if _simulate_reset_email_delivery(reset_link):
+            logger.info("Password reset email simulation triggered")
 
 
 def _decode_reset_token(token: str) -> tuple[str, datetime]:

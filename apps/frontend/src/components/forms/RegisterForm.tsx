@@ -24,7 +24,11 @@ export function RegisterForm() {
     }
   }, [isLoading, isAuthenticated, router]);
 
-  if (isLoading || isAuthenticated) {
+  if (isLoading) {
+    return <div>Checking authentication...</div>;
+  }
+
+  if (isAuthenticated) {
     return null;
   }
 
@@ -49,7 +53,13 @@ export function RegisterForm() {
       router.replace("/account/profile");
     } catch (err: unknown) {
       const apiErr = err as ApiError;
-      setError(apiErr.detail ?? "An unexpected error occurred.");
+      setError(
+        apiErr.status === 409
+          ? "An account with this email already exists."
+          : apiErr.status === 400 || apiErr.status === 422
+            ? "Please check your information and try again."
+            : "Registration failed. Please try again.",
+      );
     } finally {
       setLoading(false);
     }

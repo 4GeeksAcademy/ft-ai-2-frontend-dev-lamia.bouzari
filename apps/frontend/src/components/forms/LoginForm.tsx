@@ -26,7 +26,11 @@ export function LoginForm() {
     }
   }, [isLoading, isAuthenticated, router]);
 
-  if (isLoading || isAuthenticated) {
+  if (isLoading) {
+    return <div>Checking authentication...</div>;
+  }
+
+  if (isAuthenticated) {
     return null;
   }
 
@@ -42,7 +46,11 @@ export function LoginForm() {
       router.replace("/account/profile");
     } catch (err: unknown) {
       const apiErr = err as ApiError;
-      setError(apiErr.detail ?? "An unexpected error occurred.");
+      setError(
+        apiErr.status === 401
+          ? "Invalid email or password."
+          : "Login failed. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
