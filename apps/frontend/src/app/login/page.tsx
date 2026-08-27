@@ -3,7 +3,7 @@ import { LoginForm } from "@/components/forms/LoginForm";
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<div>Loading...</div>}>
       <LoginForm />
     </Suspense>
   );
