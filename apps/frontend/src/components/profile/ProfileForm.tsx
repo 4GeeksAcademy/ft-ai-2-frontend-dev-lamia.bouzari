@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { apiClient, type ProfilePublic } from "@/lib/api";
 import { Card } from "@/components/ui/Card";
@@ -13,6 +13,7 @@ import { Alert } from "@/components/ui/Alert";
 export function ProfileForm() {
   const { user, token, isLoading, isAuthenticated, logout } = useAuth();
   const displayName = user?.display_name ?? user?.email;
+  const isMountedRef = useRef(true);
 
   // Edit mode state
   const [editing, setEditing] = useState(false);
@@ -24,8 +25,16 @@ export function ProfileForm() {
   const [success, setSuccess] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    isMountedRef.current = true;
+
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   const loadProfile = useCallback(async () => {
-    if (!token) {
+    if (!token || !isMountedRef.current) {
       return;
     }
 
@@ -35,13 +44,21 @@ export function ProfileForm() {
 
     try {
       const data = await apiClient<ProfilePublic>("/profiles/me", { token });
+      if (!isMountedRef.current) {
+        return;
+      }
       setProfile(data);
     } catch {
+      if (!isMountedRef.current) {
+        return;
+      }
       setProfile(null);
       setProfileLoadError(true);
       setError("Unable to load your profile. Please try again.");
     } finally {
-      setProfileLoading(false);
+      if (isMountedRef.current) {
+        setProfileLoading(false);
+      }
     }
   }, [token]);
 
