@@ -24,7 +24,11 @@ export function RegisterForm() {
     }
   }, [isLoading, isAuthenticated, router]);
 
-  if (isLoading || isAuthenticated) {
+  if (isLoading) {
+    return <div>Checking authentication...</div>;
+  }
+
+  if (isAuthenticated) {
     return null;
   }
 
